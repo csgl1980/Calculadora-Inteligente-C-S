@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadoras Inteligentes C&S - PRO</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --alvenaria-color: #D2691E; --pisos-color: #A9A9A9; --concreto-color: #696969; --eletrica-color: #FFD700;
+            --impermeabilizacao-color: #0077BE; --drywall-color: #F5DEB3; --pintura-color: #98FB98; --hidraulica-color: #005F73;
+            --cobertura-color: #8B0000; --export-color: #1D8A53;
+            --text-color: #333333; --text-light-color: #333; --text-dark-color: #ffffff; --background-color: #f0f2f5;
+            --container-bg: #ffffff; --border-radius: 12px; --box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+            font-family: 'Poppins', sans-serif;
+        }
+        
+        body { font-family: var(--font-family); background-color: var(--background-color); color: var(--text-color); margin: 0; padding: 1rem; display: flex; flex-direction: column; align-items: center; }
+        .page-title { font-size: 2.2rem; font-weight: 700; color: var(--concreto-color); text-align: center; margin-bottom: 2rem; }
+        .main-container { width: 100%; max-width: 900px; }
+        
+        .tab-container { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: -1px; z-index: 10; position: relative;}
+        .tab-button {
+            padding: 12px 20px; font-size: 1rem; font-weight: 600; cursor: pointer; border: 1px solid #ccc;
+            border-bottom: none; border-radius: 8px 8px 0 0; background-color: #e9ecef;
+            color: #555; transition: all 0.3s ease; display: flex; align-items: center; gap: 8px;
+        }
+        .tab-button.active {
+            border-color: var(--active-border-color, #ccc); background-color: var(--active-bg-color, #fff);
+            color: var(--active-text-color, #000); transform: translateY(1px); border-bottom: 1px solid var(--active-bg-color, #fff);
+        }
+
+        .content-container { position: relative; }
+        .calculator-section {
+            display: none; background-color: var(--container-bg); border-radius: 0 var(--border-radius) var(--border-radius) var(--border-radius);
+            box-shadow: var(--box-shadow); padding: 2rem; border: 1px solid #ccc;
+        }
+        .calculator-section.active { display: block; }
+        
+        .title { font-size: 1.75rem; font-weight: 700; margin: 0 0 2rem 0; padding-bottom: 1rem; border-bottom: 2px solid #e9ecef; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+        .form-section-title { font-size: 1.1rem; font-weight: 600; color: #555; grid-column: 1 / -1; margin: 1rem 0 0.5rem; padding-bottom: 0.5rem; border-bottom: 1px solid #eee;}
+        .input-group { display: flex; flex-direction: column; }
+        .label { font-size: 0.9rem; font-weight: 600; margin-bottom: 0.5rem; color: #555; }
+        .input, .select { padding: 0.8rem 1rem; border: 1px solid #ced4da; border-radius: 8px; font-size: 1rem; font-family: var(--font-family); background-color: #f8f9fa; -webkit-appearance: none; appearance: none;}
+        .input:focus, .select:focus { outline: none; border-color: #80bdff; box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.25); background-color: #fff; }
+        .button, .export-button { padding: 0.9rem 2rem; border: none; border-radius: 8px; font-size: 1.1rem; font-weight: 600; cursor: pointer; transition: opacity 0.3s, transform 0.2s; display: block; width: 100%; margin-top: 1rem; }
+        .button:hover, .export-button:hover { opacity: 0.85; transform: translateY(-2px); }
+        .export-button { background-color: var(--export-color); color: var(--text-dark-color); display: none; }
+        .results-container { margin-top: 2rem; }
+        .results-title { font-size: 1.25rem; font-weight: 700; margin: 2rem 0 1rem 0; padding-bottom: 0.5rem; border-bottom: 2px solid; }
+        .results-list { list-style: none; padding: 0; margin: 0; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; }
+        .results-item { padding: 0.8rem 1.5rem; display: flex; justify-content: space-between; align-items: center; font-size: 1rem; }
+        .results-item:not(:last-child) { border-bottom: 1px solid #e0e0e0; }
+        .results-item:nth-child(even) { background-color: #f9f9f9; }
+        .item-name { font-weight: 500; } .item-value { font-weight: 600; }
+        .error-message { color: #D8000C; background-color: #FFD2D2; border: 1px solid #D8000C; padding: 10px; border-radius: 5px; margin-top: 15px; text-align: center; display: none; }
+        .disclaimer { font-size: 0.85rem; color: #6c757d; margin-top: 2rem; text-align: center; font-style: italic; }
+
+        #alvenaria-section { border-color: var(--alvenaria-color); } #alvenaria-section .title, #alvenaria-section .item-value, #alvenaria-section .results-title { color: var(--alvenaria-color); } #alvenaria-section .button { background-color: var(--alvenaria-color); color: var(--text-dark-color); }
+        #pisos-section { border-color: var(--pisos-color); } #pisos-section .title, #pisos-section .item-value, #pisos-section .results-title { color: var(--pisos-color); } #pisos-section .button { background-color: var(--pisos-color); color: var(--text-dark-color); }
+        #concreto-section { border-color: var(--concreto-color); } #concreto-section .title, #concreto-section .item-value, #concreto-section .results-title { color: var(--concreto-color); } #concreto-section .button { background-color: var(--concreto-color); color: var(--text-dark-color); }
+        #eletrica-section { border-color: var(--eletrica-color); } #eletrica-section .title, #eletrica-section .item-value, #eletrica-section .results-title { color: var(--eletrica-color); } #eletrica-section .button { background-color: var(--eletrica-color); color: var(--text-light-color); }
+        #impermeabilizacao-section { border-color: var(--impermeabilizacao-color); } #impermeabilizacao-section .title, #impermeabilizacao-section .item-value, #impermeabilizacao-section .results-title { color: var(--impermeabilizacao-color); } #impermeabilizacao-section .button { background-color: var(--impermeabilizacao-color); color: var(--text-dark-color); }
+        #drywall-section { border-color: var(--drywall-color); } #drywall-section .title, #drywall-section .item-value, #drywall-section .results-title { color: var(--drywall-color); } #drywall-section .button { background-color: var(--drywall-color); color: var(--text-light-color); }
+        #pintura-section { border-color: var(--pintura-color); } #pintura-section .title, #pintura-section .item-value, #pintura-section .results-title { color: var(--pintura-color); } #pintura-section .button { background-color: var(--pintura-color); color: var(--text-light-color); }
+        #hidraulica-section { border-color: var(--hidraulica-color); } #hidraulica-section .title, #hidraulica-section .item-value, #hidraulica-section .results-title { color: var(--hidraulica-color); } #hidraulica-section .button { background-color: var(--hidraulica-color); color: var(--text-dark-color); }
+        #cobertura-section { border-color: var(--cobertura-color); } #cobertura-section .title, #cobertura-section .item-value, #cobertura-section .results-title { color: var(--cobertura-color); } #cobertura-section .button { background-color: var(--cobertura-color); color: var(--text-dark-color); }
+
+        /* --- MEDIA QUERIES PARA DESIGN RESPONSIVO --- */
+        @media (max-width: 768px) {
+            .page-title {
+                font-size: 1.8rem;
+            }
+            .tab-container {
+                flex-direction: column;
+                gap: 5px;
+                margin-bottom: 1rem;
+            }
+            .tab-button {
+                width: 100%;
+                border-radius: 8px;
+                border-bottom: 1px solid #ccc;
+                justify-content: center;
+            }
+            .tab-button.active {
+                transform: translateY(0);
+                border: 1px solid var(--active-border-color, #ccc);
+            }
+            .calculator-section {
+                padding: 1.5rem;
+                border-radius: var(--border-radius);
+            }
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <h1 class="page-title">Calculadoras Inteligentes C&S</h1>
+
+    <div class="main-container">
+        <div class="tab-container">
+            <button class="tab-button" id="tab-alvenaria" onclick="showTab('alvenaria')">🧱 Alvenaria</button>
+            <button class="tab-button" id="tab-pisos" onclick="showTab('pisos')">🏢 Pisos</button>
+            <button class="tab-button" id="tab-concreto" onclick="showTab('concreto')">🏗️ Concreto</button>
+            <button class="tab-button" id="tab-eletrica" onclick="showTab('eletrica')">⚡ Elétrica</button>
+            <button class="tab-button" id="tab-impermeabilizacao" onclick="showTab('impermeabilizacao')">💧 Impermeabilização</button>
+            <button class="tab-button" id="tab-drywall" onclick="showTab('drywall')">🛠️ Drywall</button>
+            <button class="tab-button" id="tab-pintura" onclick="showTab('pintura')">🎨 Pintura</button>
+            <button class="tab-button" id="tab-hidraulica" onclick="showTab('hidraulica')">🚿 Hidráulica</button>
+            <button class="tab-button" id="tab-cobertura" onclick="showTab('cobertura')">🏠 Cobertura</button>
+        </div>
+
+        <div class="content-container">
+            <!-- ALVENARIA -->
+            <div id="alvenaria-section" class="calculator-section">
+                <h2 class="title">🧱 Alvenaria e Reboco</h2>
+                <div class="form-grid">
+                    <div class="input-group"><label class="label" for="alvTipo">Tipo Alvenaria</label><select class="select" id="alvTipo"><option value="comum">Parede Comum</option><option value="estrutural">Parede Estrutural</option><option value="muro">Muro</option></select></div>
+                    <div class="input-group"><label class="label" for="alvArea">Área da Alvenaria (m²)</label><input class="input" type="number" id="alvArea" placeholder="Ex: 20"></div>
+                    <div class="input-group"><label class="label" for="alvMaterial">Tipo de Material</label><select class="select" id="alvMaterial"><option value="tijolo_9">Tijolo cerâmico baiano (9x19x19cm)</option><option value="tijolo_11_5">Tijolo cerâmico baiano (11,5x14x24cm)</option><option value="tijolo_14">Tijolo cerâmico baianão (14x19x29cm)</option><option value="bloco_9">Bloco cimento (9x19x39cm)</option><option value="bloco_14">Bloco cimento (14x19x39cm)</option><option value="bloco_19">Bloco cimento (19x19x39cm)</option></select></div>
+                    <div class="input-group"><label class="label" for="alvJunta">Espessura da Junta (cm)</label><input class="input" type="number" id="alvJunta" value="1.5"></div>
+                    <div class="input-group"><label class="label" for="alvPerdas">Perdas (%)</label><input class="input" type="number" id="alvPerdas" value="10"></div>
+                </div>
+                <button class="button" onclick="calculateAlvenaria()">Calcular</button>
+                <button class="export-button" id="export-alvenaria" onclick="exportResults('alvenaria')">Exportar Lista para Excel (.csv)</button>
+                <div id="alvenariaError" class="error-message"></div>
+                <div id="alvenariaResultsContainer" class="results-container" style="display: none;">
+                    <h3 class="results-title">Alvenaria - Materiais Principais</h3><ul class="results-list" id="alvenariaMaterials"></ul>
+                    <h3 class="results-title">Alvenaria - Complementares e Estrutura</h3><ul class="results-list" id="alvenariaComplements"></ul>
+                    <h3 class="results-title">Reboco - Materiais</h3><ul class="results-list" id="alvenariaReboco"></ul>
+                    <h3 class="results-title">Ferramentas Sugeridas</h3><ul class="results-list" id="alvenariaTools"></ul>
+                    <p class="disclaimer">Cálculo de argamassa pode variar. Consulte um profissional.</p>
+                </div>
+            </div>
+            
+            <!-- PISOS -->
+            <div id="pisos-section" class="calculator-section">
+                <h2 class="title">🏢 Pisos</h2>
+                <div class="form-grid">
+                    <div class="input-group"><label class="label" for="pisoArea">Área do Piso (m²)</label><input class="input" type="number" id="pisoArea" placeholder="Ex: 50"></div>
+                    <div class="input-group"><label class="label" for="pisoTipo">Tipo do Piso</label><select class="select" id="pisoTipo"><option value="ceramico">Cerâmico</option><option value="porcelanato">Porcelanato</option><option value="revestimento">Revestimento de Parede</option><option value="pastilha">Pastilha</option></select></div>
+                    <div class="input-group"><label class="label" for="pisoEspacamento">Espaçamento (mm)</label><select class="select" id="pisoEspacamento"><option value="1">1,0mm</option><option value="1.5">1,5mm</option><option value="2">2,0mm</option><option value="3">3,0mm</option><option value="4">4,0mm</option><option value="5">5,0mm</option></select></div>
+                    <div class="input-group"><label class="label" for="pisoPerdas">Perdas (%)</label><input class="input" type="number" id="pisoPerdas" value="15"></div>
+                </div>
+                <button class="button" onclick="calculatePisos()">Calcular</button>
+                <button class="export-button" id="export-pisos" onclick="exportResults('pisos')">Exportar Lista para Excel (.csv)</button>
+                <div id="pisosError" class="error-message"></div>
+                <div id="pisosResultsContainer" class="results-container" style="display: none;">
+                    <h3 class="results-title">Materiais Principais</h3><ul class="results-list" id="pisosMaterials"></ul>
+                    <h3 class="results-title">Materiais Complementares</h3><ul class="results-list" id="pisosComplements"></ul>
+                    <h3 class="results-title">Ferramentas Sugeridas</h3><ul class="results-list" id="pisosTools"></ul>
+                    <p class="disclaimer">Consumo pode variar. Consulte a embalagem do produto.</p>
+                </div>
+            </div>
+
+            <!-- CONCRETO -->
+            <div id="concreto-section" class="calculator-section">
+                <h2 class="title">🏗️ Concreto</h2>
+                <div class="form-grid">
+                    <div class="input-group"><label class="label" for="conVolume">Volume de Concreto (m³)</label><input class="input" type="number" id="conVolume" placeholder="Ex: 5"></div>
+                    <div class="input-group"><label class="label" for="conTraco">Traço do Concreto</label><select class="select" id="conTraco"><option value="1:2:3">1:2:3 (Fundações)</option><option value="1:1.5:3">1:1,5:3 (Lajes)</option><option value="1:3:6">1:3:6 (Contrapiso)</option></select></div>
+                </div>
+                <button class="button" onclick="calculateConcreto()">Calcular</button>
+                <button class="export-button" id="export-concreto" onclick="exportResults('concreto')">Exportar Lista para Excel (.csv)</button>
+                <div id="concretoError" class="error-message"></div>
+                <div id="concretoResultsContainer" class="results-container" style="display: none;">
+                    <h3 class="results-title">Materiais Principais</h3><ul class="results-list" id="concretoMaterials"></ul>
+                    <h3 class="results-title">Materiais Complementares</h3><ul class="results-list" id="concretoComplements"></ul>
+                    <h3 class="results-title">Ferramentas Sugeridas</h3><ul class="results-list" id="concretoTools"></ul>
+                    <p class="disclaimer">Quantidade de água é estimada. Aditivos podem ser necessários.</p>
+                </div>
+            </div>
+
+            <!-- ELÉTRICA -->
+            <div id="eletrica-section" class="calculator-section">
+                <h2 class="title">⚡ Elétrica</h2>
+                <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+                    <h3 class="form-section-title">Características do Imóvel</h3>
+                    <div class="input-group"><label class="label" for="eleArea">Área (m²)</label><input class="input" type="number" id="eleArea" placeholder="120"></div>
+                    <div class="input-group"><label class="label" for="eleQuartos">Quartos</label><input class="input" type="number" id="eleQuartos" placeholder="3"></div>
+                    <div class="input-group"><label class="label" for="eleBanheiros">Banheiros</label><input class="input" type="number" id="eleBanheiros" placeholder="2"></div>
+                    <div class="input-group"><label class="label" for="eleSalaArea">Área da Sala (m²)</label><input class="input" type="number" id="eleSalaArea" placeholder="25"></div>
+                    <div class="input-group"><label class="label" for="eleTugs">Tomadas TUGs (extras)</label><input class="input" type="number" id="eleTugs" value="0"></div>
+                    <div class="input-group"><label class="label" for="eleEntrada">Entrada Energia</label><select class="select" id="eleEntrada"><option value="monofasica">Monofásica (1F+N)</option><option value="bifasica">Bifásica (2F+N)</option><option value="trifasica">Trifásica (3F+N)</option></select></div>
+                    <h3 class="form-section-title">Equipamentos Elétricos (TUEs - quantidade)</h3>
+                    <div class="input-group"><label class="label" for="eleChuveiro">Chuveiro Elétrico</label><input class="input" type="number" id="eleChuveiro" value="0"></div>
+                    <div class="input-group"><label class="label" for="eleArCond">Ar Condicionado</label><input class="input" type="number" id="eleArCond" value="0"></div>
+                    <div class="input-group"><label class="label" for="eleMaquinaLavar">Máquina de Lavar</label><input class="input" type="number" id="eleMaquinaLavar" value="0"></div>
+                    <div class="input-group"><label class="label" for="eleSecadora">Secadora</label><input class="input" type="number" id="eleSecadora" value="0"></div>
+                    <div class="input-group"><label class="label" for="eleMicroondas">Microondas</label><input class="input" type="number" id="eleMicroondas" value="0"></div>
+                    <div class="input-group"><label class="label" for="eleLavaLouca">Lava-louça</label><input class="input" type="number" id="eleLavaLouca" value="0"></div>
+                    <div class="input-group"><label class="label" for="eleForno">Forno Elétrico</label><input class="input" type="number" id="eleForno" value="0"></div>
+                    <div class="input-group"><label class="label" for="eleCooktop">Cooktop</label><input class="input" type="number" id="eleCooktop" value="0"></div>
+                    <div class="input-group"><label class="label" for="eleGeladeira">Geladeira</label><input class="input" type="number" id="eleGeladeira" value="1"></div>
+                    <div class="input-group"><label class="label" for="eleFreezer">Freezer</label><input class="input" type="number" id="eleFreezer" value="0"></div>
+                </div>
+                <button class="button" onclick="calculateEletrica()">Calcular</button>
+                <button class="export-button" id="export-eletrica" onclick="exportResults('eletrica')">Exportar Lista para Excel (.csv)</button>
+                <div id="eletricaError" class="error-message"></div>
+                <div id="eletricaResultsContainer" class="results-container" style="display: none;">
+                    <h3 class="results-title">Componentes do Quadro</h3><ul class="results-list" id="eletricaQuadro"></ul>
+                    <h3 class="results-title">Fiação e Infraestrutura</h3><ul class="results-list" id="eletricaInfra"></ul>
+                    <h3 class="results-title">Dispositivos Finais</h3><ul class="results-list" id="eletricaDevices"></ul>
+                    <h3 class="results-title">Ferramentas Sugeridas</h3><ul class="results-list" id="eletricaTools"></ul>
+                    <p class="disclaimer">Cálculo baseado em NBR 5410 (mínimos). Contrate um eletricista.</p>
+                </div>
+            </div>
+
+            <!-- IMPERMEABILIZAÇÃO -->
+            <div id="impermeabilizacao-section" class="calculator-section">
+                 <h2 class="title">💧 Impermeabilização</h2>
+                <div class="form-grid">
+                    <h3 class="form-section-title">Identificação do Local</h3>
+                    <div class="input-group"><label class="label" for="impArea">Área Total (m²)</label><input class="input" type="number" id="impArea" placeholder="15"></div>
+                    <div class="input-group"><label class="label" for="impLocal">Local Aplicação</label><select class="select" id="impLocal"><option value="banheiro">Banheiro</option><option value="cozinha">Cozinha/Lavanderia</option><option value="baldrame">Baldrame</option><option value="caixa_dagua">Caixa d'Água</option><option value="laje">Laje de Cobertura</option><option value="muro">Muro/Parede</option><option value="piscina">Piscina</option><option value="varanda">Varanda</option></select></div>
+                    <div class="input-group"><label class="label" for="impAmbiente">Ambiente</label><select class="select" id="impAmbiente"><option value="interno">Interno</option><option value="externo_sol">Externo com Exposição Solar</option><option value="externo_sem_sol">Externo sem Exposição Solar</option><option value="subterraneo">Subterrâneo</option></select></div>
+                    <h3 class="form-section-title">Características Técnicas</h3>
+                    <div class="input-group"><label class="label" for="impMov">Movimentação Estrutural</label><select class="select" id="impMov"><option value="baixa">Baixa (estruturas rígidas)</option><option value="media">Média (movimentação térmica)</option><option value="alta">Alta (vibrações/grandes variações)</option></select></div>
+                    <div class="input-group"><label class="label" for="impSistema">Sistema de Impermeabilização</label><select class="select" id="impSistema"><option value="auto">Automático (Sugestão IA)</option><option value="manta_asfaltica">Manta Asfáltica</option><option value="membrana_poliuretano">Membrana Poliuretano</option><option value="membrana_acrilica">Membrana Acrílica</option><option value="argamassa_polimerica">Argamassa Polimérica</option><option value="hidrofugante_cristalizante">Hidrofugante Cristalizante</option></select></div>
+                    <div class="input-group"><label class="label" for="impEspessuraManta">Espessura (Manta)</label><select class="select" id="impEspessuraManta"><option value="3">3mm</option><option value="4">4mm</option><option value="5">5mm (casos especiais)</option></select></div>
+                    <h3 class="form-section-title">Detalhes Construtivos</h3>
+                    <div class="input-group"><label class="label" for="impRalos">Ralos/Descidas (qtde)</label><input class="input" type="number" id="impRalos" value="1"></div>
+                    <div class="input-group"><label class="label" for="impJuntas">Juntas de Dilatação (m)</label><input class="input" type="number" id="impJuntas" value="0"></div>
+                    <div class="input-group"><label class="label" for="impTubulacoes">Tubulações Passantes (qtde)</label><input class="input" type="number" id="impTubulacoes" value="0"></div>
+                    <div class="input-group"><label class="label" for="impRodape">Altura Rodapé (cm)</label><input class="input" type="number" id="impRodape" value="30"></div>
+                    <h3 class="form-section-title">Condições Especiais</h3>
+                    <div class="input-group"><label class="label" for="impTrafego">Tráfego</label><select class="select" id="impTrafego"><option value="sem">Sem Tráfego</option><option value="pessoas_eventual">Pessoas (eventual)</option><option value="pessoas_constante">Pessoas (constante)</option><option value="veiculos">Veículos</option></select></div>
+                    <div class="input-group"><label class="label" for="impProtecao">Proteção Mecânica</label><select class="select" id="impProtecao"><option value="nao">Não Necessária</option><option value="argamassa">Argamassa de Proteção</option><option value="geotextil">Manta Geotêxtil</option><option value="laje_protecao">Laje de Proteção</option></select></div>
+                    <div class="input-group"><label class="label" for="impPerdas">Perdas (%)</label><input class="input" type="number" id="impPerdas" value="10"></div>
+                </div>
+                <button class="button" onclick="calculateImpermeabilizacao()">Calcular</button>
+                <button class="export-button" id="export-impermeabilizacao" onclick="exportResults('impermeabilizacao')">Exportar Lista para Excel (.csv)</button>
+                <div id="impError" class="error-message"></div>
+                <div id="impResultsContainer" class="results-container" style="display: none;">
+                    <h3 class="results-title">Sistema de Impermeabilização</h3><ul class="results-list" id="impMaterials"></ul>
+                    <h3 class="results-title">Materiais Complementares</h3><ul class="results-list" id="impComplements"></ul>
+                    <h3 class="results-title">Ferramentas Sugeridas</h3><ul class="results-list" id="impTools"></ul>
+                    <p class="disclaimer">Consumo varia. Consulte as especificações do fabricante.</p>
+                </div>
+            </div>
+
+            <!-- DRYWALL -->
+            <div id="drywall-section" class="calculator-section">
+                <h2 class="title">🛠️ Drywall</h2>
+                <div class="form-grid">
+                    <div class="input-group"><label class="label" for="dryArea">Área Total (m²)</label><input class="input" type="number" id="dryArea" placeholder="30"></div>
+                    <div class="input-group"><label class="label" for="dryAplicacao">Aplicação</label><select class="select" id="dryAplicacao"><option value="parede">Parede/Divisória</option><option value="forro">Teto/Forro</option></select></div>
+                    <div class="input-group"><label class="label" for="dryPlaca">Tipo de Placa</label><select class="select" id="dryPlaca"><option value="branca">Drywall Padrão (Branca)</option><option value="verde">Drywall Verde (RU)</option><option value="rosa">Drywall Rosa (RF)</option><option value="cimenticia">Placa Cimentícia</option></select></div>
+                    <div class="input-group"><label class="label" for="dryEstrutura">Tipo de Estrutura</label><select class="select" id="dryEstrutura"><option value="metalica">Estrutura Metálica</option><option value="madeira">Estrutura de Madeira</option></select></div>
+                    <div class="input-group"><label class="label" for="dryEspessura">Espessura da Placa (mm)</label><select class="select" id="dryEspessura"><option value="9.5">9,5mm</option><option value="12.5">12,5mm (Padrão)</option><option value="15">15mm</option></select></div>
+                    <div class="input-group"><label class="label" for="dryPerdas">Perdas (%)</label><input class="input" type="number" id="dryPerdas" value="15"></div>
+                </div>
+                <button class="button" onclick="calculateDrywall()">Calcular</button>
+                <button class="export-button" id="export-drywall" onclick="exportResults('drywall')">Exportar Lista para Excel (.csv)</button>
+                <div id="drywallError" class="error-message"></div>
+                <div id="drywallResultsContainer" class="results-container" style="display: none;">
+                    <h3 class="results-title">Materiais Principais</h3><ul class="results-list" id="drywallMaterials"></ul>
+                    <h3 class="results-title">Materiais Complementares</h3><ul class="results-list" id="drywallComplements"></ul>
+                    <h3 class="results-title">Ferramentas Sugeridas</h3><ul class="results-list" id="drywallTools"></ul>
+                    <p class="disclaimer">Verifique o manual técnico para espaçamentos exatos.</p>
+                </div>
+            </div>
+            
+            <!-- PINTURA -->
+            <div id="pintura-section" class="calculator-section">
+                <h2 class="title">🎨 Pintura</h2>
+                <div class="form-grid">
+                    <div class="input-group"><label class="label" for="pinArea">Área a Pintar (m²)</label><input class="input" type="number" id="pinArea" placeholder="100"></div>
+                    <div class="input-group"><label class="label" for="pinSuperficie">Superfície</label><select class="select" id="pinSuperficie"><option value="parede_teto">Parede/Teto</option><option value="portas_janelas">Portas/Janelas (Madeira/Metal)</option><option value="piso">Piso</option></select></div>
+                    <div class="input-group"><label class="label" for="pinAmbiente">Ambiente</label><select class="select" id="pinAmbiente"><option value="interno">Interno</option><option value="externo">Externo</option></select></div>
+                    <div class="input-group"><label class="label" for="pinPerdas">Perdas (%)</label><input class="input" type="number" id="pinPerdas" value="10"></div>
+                </div>
+                <button class="button" onclick="calculatePintura()">Calcular</button>
+                <button class="export-button" id="export-pintura" onclick="exportResults('pintura')">Exportar Lista para Excel (.csv)</button>
+                <div id="pinturaError" class="error-message"></div>
+                <div id="pinturaResultsContainer" class="results-container" style="display: none;">
+                    <h3 class="results-title">Materiais Principais</h3><ul class="results-list" id="pinturaMaterials"></ul>
+                    <h3 class="results-title">Materiais Complementares</h3><ul class="results-list" id="pinturaComplements"></ul>
+                    <h3 class="results-title">Ferramentas Sugeridas</h3><ul class="results-list" id="pinturaTools"></ul>
+                    <p class="disclaimer">O rendimento da tinta varia por marca e tipo. Consulte a embalagem.</p>
+                </div>
+            </div>
+
+            <!-- HIDRÁULICA -->
+            <div id="hidraulica-section" class="calculator-section">
+                <h2 class="title">🚿 Hidráulica</h2>
+                <div class="form-grid">
+                    <h3 class="form-section-title">Dados da Residência</h3>
+                    <div class="input-group"><label class="label" for="hidTipoResidencia">Tipo de Residência</label><select class="select" id="hidTipoResidencia"><option value="terrea">Casa Térrea</option><option value="sobrado">Sobrado</option><option value="subsolo">Casa com Subsolo</option><option value="apartamento">Apartamento</option></select></div>
+                    <div class="input-group"><label class="label" for="hidArea">Área Total (m²)</label><input class="input" type="number" id="hidArea" placeholder="120"></div>
+                    <div class="input-group"><label class="label" for="hidMoradores">Número de Moradores</label><input class="input" type="number" id="hidMoradores" placeholder="4"></div>
+                    <div class="input-group"><label class="label" for="hidBanheiros">Banheiros Completos</label><input class="input" type="number" id="hidBanheiros" value="2"></div>
+                    <h3 class="form-section-title">Ambientes e Aparelhos</h3>
+                    <div class="input-group"><label class="label" for="hidLavabos">Lavabos</label><input class="input" type="number" id="hidLavabos" value="1"></div>
+                    <div class="input-group"><label class="label" for="hidPiaCozinha">Pia da Cozinha</label><select class="select" id="hidPiaCozinha"><option value="simples">Pia Simples</option><option value="dupla">Pia Dupla</option></select></div>
+                    <div class="input-group"><label class="label" for="hidAreaServico">Área de Serviço</label><select class="select" id="hidAreaServico"><option value="simples">Tanque + Máq. Lavar</option><option value="completa">Tanque + Máq. Lavar + Secadora</option><option value="aquecimento">Com Aquecimento Central</option></select></div>
+                    <div class="input-group"><label class="label" for="hidTorneiraJardim">Torneiras de Jardim</label><input class="input" type="number" id="hidTorneiraJardim" value="1"></div>
+                    <h3 class="form-section-title">Especificações Básicas</h3>
+                    <div class="input-group"><label class="label" for="hidBacia">Bacia Sanitária</label><select class="select" id="hidBacia"><option value="acoplada">Caixa Acoplada</option><option value="valvula">Válvula de Descarga</option></select></div>
+                    <div class="input-group"><label class="label" for="hidMaterial">Infra Hidráulica (Água Quente)</label><select class="select" id="hidMaterial"><option value="pvc">PVC (sem água quente)</option><option value="cobre">PVC (fria) + Cobre/CPVC (quente)</option></select></div>
+                </div>
+                <button class="button" onclick="calculateHidraulica()">Calcular</button>
+                <button class="export-button" id="export-hidraulica" onclick="exportResults('hidraulica')">Exportar Lista para Excel (.csv)</button>
+                <div id="hidraulicaError" class="error-message"></div>
+                <div id="hidraulicaResultsContainer" class="results-container" style="display: none;">
+                    <h3 class="results-title">Tubulações</h3><ul class="results-list" id="hidraulicaTubos"></ul>
+                    <h3 class="results-title">Conexões e Registros</h3><ul class="results-list" id="hidraulicaConexoes"></ul>
+                    <h3 class="results-title">Ferramentas Sugeridas</h3><ul class="results-list" id="hidraulicaTools"></ul>
+                    <p class="disclaimer">Estimativa padrão. Um projeto hidráulico profissional é indispensável.</p>
+                </div>
+            </div>
+
+            <!-- COBERTURA / TELHADOS -->
+            <div id="cobertura-section" class="calculator-section">
+                <h2 class="title">🏠 Cobertura / Telhados</h2>
+                <div class="form-grid">
+                    <div class="input-group"><label class="label" for="cobTipoCobertura">Tipo Cobertura</label><select class="select" id="cobTipoCobertura"><option value="ceramica">Telha Cerâmica</option><option value="fibro5">Telha Fibrocimento 5mm</option><option value="fibro6">Telha Fibrocimento 6mm</option><option value="transparente">Telha Fibra Transparente</option><option value="metalica">Telha Metálica</option><option value="sanduiche">Telha Sanduíche</option></select></div>
+                    <div class="input-group"><label class="label" for="cobTipoEstrutura">Tipo de Estrutura</label><select class="select" id="cobTipoEstrutura"><option value="madeira">Estrutura de Madeira</option><option value="metalica">Estrutura Metálica</option><option value="concreto">Estrutura de Concreto</option></select></div>
+                    <div class="input-group"><label class="label" for="cobArea">Área Cobertura (m²)</label><input class="input" type="number" id="cobArea" placeholder="150"></div>
+                    <div class="input-group"><label class="label" for="cobComprimento">Comprimento (m)</label><input class="input" type="number" id="cobComprimento" placeholder="15"></div>
+                    <div class="input-group"><label class="label" for="cobLargura">Largura (m)</label><input class="input" type="number" id="cobLargura" placeholder="10"></div>
+                    <div class="input-group"><label class="label" for="cobInclinacao">Inclinação (°)</label><input class="input" type="number" id="cobInclinacao" placeholder="17"></div>
+                    <div class="input-group"><label class="label" for="cobPluvial">Sistema Pluvial</label><select class="select" id="cobPluvial"><option value="sim">Sim</option><option value="nao">Não</option></select></div>
+                    <div class="input-group"><label class="label" for="cobBeiral">Beiral</label><select class="select" id="cobBeiral" onchange="toggleBeiralInput(this.value)"><option value="nao">Não</option><option value="sim">Sim</option></select></div>
+                    <div class="input-group" id="beiralInputGroup" style="display: none;"><label class="label" for="cobBeiralLargura">Largura do Beiral (m)</label><input class="input" type="number" id="cobBeiralLargura" value="0.5"></div>
+                    <div class="input-group"><label class="label" for="cobForro">Forro</label><select class="select" id="cobForro"><option value="nenhum">Nenhum</option><option value="pvc">PVC</option><option value="gesso">Gesso</option><option value="madeira">Madeira</option></select></div>
+                    <div class="input-group"><label class="label" for="cobAreaForro">Área do Forro (m²)</label><input class="input" type="number" id="cobAreaForro" placeholder="140"></div>
+                </div>
+                <button class="button" onclick="calculateCobertura()">Calcular</button>
+                <button class="export-button" id="export-cobertura" onclick="exportResults('cobertura')">Exportar Lista para Excel (.csv)</button>
+                <div id="coberturaError" class="error-message"></div>
+                <div id="coberturaResultsContainer" class="results-container" style="display: none;">
+                     <h3 class="results-title">Materiais de Cobertura</h3><ul class="results-list" id="coberturaMaterials"></ul>
+                     <h3 class="results-title">Estrutura e Fixação</h3><ul class="results-list" id="coberturaEstrutura"></ul>
+                     <h3 class="results-title">Acabamentos e Forro</h3><ul class="results-list" id="coberturaAcabamentos"></ul>
+                     <h3 class="results-title">Ferramentas Sugeridas</h3><ul class="results-list" id="coberturaTools"></ul>
+                    <p class="disclaimer">Cálculo de madeiramento é simplificado. Contrate um engenheiro.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- LÓGICA DAS ABAS ---
+        const tabColors = {
+            alvenaria: { bg: 'var(--alvenaria-color)', text: 'var(--text-dark-color)' }, pisos: { bg: 'var(--pisos-color)', text: 'var(--text-dark-color)' },
+            concreto: { bg: 'var(--concreto-color)', text: 'var(--text-dark-color)' }, eletrica: { bg: 'var(--eletrica-color)', text: 'var(--text-light-color)' },
+            impermeabilizacao: { bg: 'var(--impermeabilizacao-color)', text: 'var(--text-dark-color)' }, drywall: { bg: 'var(--drywall-color)', text: 'var(--text-light-color)' },
+            pintura: { bg: 'var(--pintura-color)', text: 'var(--text-light-color)' }, hidraulica: { bg: 'var(--hidraulica-color)', text: 'var(--text-dark-color)' },
+            cobertura: { bg: 'var(--cobertura-color)', text: 'var(--text-dark-color)' }
+        };
+
+        function showTab(segmentId) {
+            document.querySelectorAll('.calculator-section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.tab-button').forEach(b => {
+                b.classList.remove('active');
+                b.style.backgroundColor = '#e9ecef'; b.style.color = '#555'; b.style.borderColor = '#ccc'; b.style.borderBottom = 'none';
+            });
+            const activeSection = document.getElementById(segmentId + '-section');
+            const activeButton = document.getElementById('tab-' + segmentId);
+            const activeColors = tabColors[segmentId];
+            activeSection.classList.add('active');
+            activeButton.classList.add('active');
+            activeButton.style.backgroundColor = activeColors.bg;
+            activeButton.style.color = activeColors.text;
+            activeButton.style.borderColor = activeColors.bg;
+            activeSection.style.borderColor = activeColors.bg;
+        }
+        
+        // --- FUNÇÕES UTILITÁRIAS ---
+        function displayError(id, msg) { document.getElementById(id).textContent = msg; document.getElementById(id).style.display = 'block'; }
+        function hideError(id) { document.getElementById(id).style.display = 'none'; }
+        function validate(...inputs) { return inputs.every(i => !isNaN(i) && i >= 0); }
+        let allResultsData = {};
+        function addToList(listEl, name, value, unit, category, segment) {
+            const li = document.createElement('li');
+            li.className = 'results-item';
+            const valStr = typeof value === 'number' ? (Math.ceil(value * 100) / 100).toLocaleString('pt-BR', {minimumFractionDigits: 0, maximumFractionDigits: 2}) : value;
+            li.innerHTML = `<span class="item-name">${name}</span><span class="item-value">${valStr} ${unit}</span>`;
+            listEl.appendChild(li);
+            if (!allResultsData[segment]) allResultsData[segment] = [];
+            allResultsData[segment].push({ Categoria: category, Item: name, Quantidade: valStr, Unidade: unit });
+        }
+        function clearLists(...listIds) { listIds.forEach(id => { if(document.getElementById(id)) document.getElementById(id).innerHTML = ''; }); }
+        function toggleBeiralInput(value) { document.getElementById('beiralInputGroup').style.display = value === 'sim' ? 'flex' : 'none'; }
+        
+        // --- LÓGICA DE EXPORTAÇÃO ---
+        function exportResults(segment) {
+            const data = allResultsData[segment];
+            if (!data || data.length === 0) { alert("Não há dados para exportar."); return; }
+            const headers = "Categoria;Item;Quantidade;Unidade\n";
+            const csvContent = headers + data.map(row => `${row.Categoria};"${row.Item}";${row.Quantidade};${row.Unidade}`).join("\n");
+            const blob = new Blob([`\uFEFF${csvContent}`], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            const url = URL.createObjectURL(blob);
+            link.setAttribute("href", url);
+            link.setAttribute("download", `lista_${segment}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+        
+        // --- LÓGICAS DE CÁLCULO ---
+        function calculateAlvenaria(){hideError('alvenariaError');const[area,junta,perdasVal]=['alvArea','alvJunta','alvPerdas'].map(id=>parseFloat(document.getElementById(id).value));const tipo=document.getElementById('alvTipo').value,mat=document.getElementById('alvMaterial').value;if(!validate(area,junta,perdasVal))return displayError('alvenariaError','Preencha todos os campos numéricos.');allResultsData.alvenaria=[];clearLists('alvenariaMaterials','alvenariaComplements','alvenariaReboco','alvenariaTools');const matList=document.getElementById('alvenariaMaterials'),compList=document.getElementById('alvenariaComplements'),rebocoList=document.getElementById('alvenariaReboco'),toolList=document.getElementById('alvenariaTools');const perdas=1+perdasVal/100,data={tijolo_9:{c:28,r:0.018},tijolo_11_5:{c:25,r:0.022},tijolo_14:{c:17,r:0.025},bloco_9:{c:12.5,r:0.01},bloco_14:{c:12.5,r:0.015},bloco_19:{c:12.5,r:0.02}};const volArg=area*data[mat].r*(junta/1.5)*perdas,traco=(tipo==='estrutural'||mat.includes('bloco'))?{c:1,a:4}:{c:1,cl:2,a:8};addToList(matList,'Tijolos/Blocos',area*data[mat].c*perdas,'unid','Alvenaria - Materiais','alvenaria');if(traco.cl){addToList(matList,'Cimento',(volArg/11)*1400/50,'sacos','Alvenaria - Materiais','alvenaria');addToList(matList,'Cal',(volArg*2/11)*800/20,'sacos','Alvenaria - Materiais','alvenaria');addToList(matList,'Areia Média',volArg*8/11,'m³','Alvenaria - Materiais','alvenaria');}else{addToList(matList,'Cimento',(volArg/5)*1400/50,'sacos','Alvenaria - Materiais','alvenaria');addToList(matList,'Areia Média',volArg*4/5,'m³','Alvenaria - Materiais','alvenaria');}if(tipo!=='comum'){addToList(compList,'Vergalhão Ferro 8mm',(area/2.5)*3+(Math.sqrt(area)*3),'metros','Alvenaria - Complementares','alvenaria');addToList(compList,'Arame Recozido',1,'kg','Alvenaria - Complementares','alvenaria');addToList(compList,'Graute (sacos 20kg)',area*0.1,'sacos','Alvenaria - Complementares','alvenaria');}const areaReboco=area*2,volReboco=areaReboco*0.02*1.15;addToList(rebocoList,'Cimento',(volReboco/7)*1400/50,'sacos','Reboco - Materiais','alvenaria');addToList(rebocoList,'Areia Fina Peneirada',volReboco*6/7,'m³','Reboco - Materiais','alvenaria');addToList(rebocoList,'Aditivo Impermeabilizante',volReboco*10,'litros','Reboco - Materiais','alvenaria');addToList(toolList,'Colher de Pedreiro',1,'unid','Ferramentas','alvenaria');addToList(toolList,'Desempenadeira Madeira e Aço',1,'conjunto','Ferramentas','alvenaria');addToList(toolList,'Prumo, Nível e Mangueira',1,'conjunto','Ferramentas','alvenaria');addToList(toolList,'Betoneira ou Carrinho e Enxada',1,'unid','Ferramentas','alvenaria');document.getElementById('alvenariaResultsContainer').style.display='block'; document.getElementById('export-alvenaria').style.display='block';}
+        function calculatePisos(){hideError('pisosError');const[area,esp,perdasVal]=['pisoArea','pisoEspacamento','pisoPerdas'].map(id=>parseFloat(document.getElementById(id).value));const tipo=document.getElementById('pisoTipo').value;if(!validate(area,esp,perdasVal))return displayError('pisosError','Preencha todos os campos numéricos.');allResultsData.pisos=[];clearLists('pisosMaterials','pisosComplements','pisosTools');const matList=document.getElementById('pisosMaterials'),compList=document.getElementById('pisosComplements'),toolList=document.getElementById('pisosTools');const perdas=1+perdasVal/100,consumo_arg={ceramico:4.5,porcelanato:6,revestimento:5.5,pastilha:7};addToList(matList,'Piso/Revestimento',area*perdas,'m²','Materiais Principais','pisos');addToList(matList,'Argamassa Colante (sacos 20kg)',(area*consumo_arg[tipo])/20,'sacos','Materiais Principais','pisos');addToList(matList,'Rejunte (sacos 1kg)',(area*0.15*esp),'sacos','Materiais Principais','pisos');addToList(compList,'Espaçadores/Cruzetas',area*25,'unid','Materiais Complementares','pisos');addToList(compList,'Niveladores de Piso',area*8,'unid','Materiais Complementares','pisos');addToList(toolList,'Desempenadeira Dentada',1,'unid','Ferramentas','pisos');addToList(toolList,'Cortador de Piso (Riscadeira)',1,'unid','Ferramentas','pisos');addToList(toolList,'Espátula para Rejunte',1,'unid','Ferramentas','pisos');addToList(toolList,'Misturador de Argamassa',1,'unid','Ferramentas','pisos');document.getElementById('pisosResultsContainer').style.display='block'; document.getElementById('export-pisos').style.display='block';}
+        function calculateConcreto(){hideError('concretoError');const vol=parseFloat(document.getElementById('conVolume').value),traco=document.getElementById('conTraco').value;if(!validate(vol))return displayError('concretoError','Preencha o volume.');allResultsData.concreto=[];clearLists('concretoMaterials','concretoComplements','concretoTools');const matList=document.getElementById('concretoMaterials'),compList=document.getElementById('concretoComplements'),toolList=document.getElementById('concretoTools');const data={'1:2:3':{c:350,a:0.52,b:0.78},'1:1.5:3':{c:400,a:0.45,b:0.8},'1:3:6':{c:220,a:0.65,b:0.9}};addToList(matList,'Cimento',(data[traco].c*vol)/50,'sacos','Materiais Principais','concreto');addToList(matList,'Areia Média',data[traco].a*vol,'m³','Materiais Principais','concreto');addToList(matList,'Brita',data[traco].b*vol,'m³','Materiais Principais','concreto');addToList(compList,'Água (estimado)',vol*190,'litros','Materiais Complementares','concreto');if(traco!=='1:3:6')addToList(compList,'Aditivo Impermeabilizante',vol,'litros','Materiais Complementares','concreto');addToList(toolList,'Betoneira ou Pás/Enxadas',1,'unid','Ferramentas','concreto');addToList(toolList,'Carrinho de Mão',1,'unid','Ferramentas','concreto');addToList(toolList,'Régua Vibratória ou de Alumínio',1,'unid','Ferramentas','concreto');document.getElementById('concretoResultsContainer').style.display='block'; document.getElementById('export-concreto').style.display='block';}
+        function calculateEletrica(){hideError('eletricaError');const area=parseFloat(document.getElementById('eleArea').value),entrada=document.getElementById('eleEntrada').value;if(!validate(area))return displayError('eletricaError','Preencha a Área.');allResultsData.eletrica=[];clearLists('eletricaQuadro','eletricaInfra','eletricaDevices','eletricaTools');const qL=document.getElementById('eletricaQuadro'),iL=document.getElementById('eletricaInfra'),dL=document.getElementById('eletricaDevices'),tL=document.getElementById('eletricaTools');const tues={chuveiro:{q:parseInt(document.getElementById('eleChuveiro').value)||0,p:5500,f:6,dj:32,v:220},arCond:{q:parseInt(document.getElementById('eleArCond').value)||0,p:1200,f:2.5,dj:20,v:220},forno:{q:parseInt(document.getElementById('eleForno').value)||0,p:2500,f:4,dj:25,v:220},cooktop:{q:parseInt(document.getElementById('eleCooktop').value)||0,p:7000,f:6,dj:40,v:220}};const totalTues=Object.values(tues).reduce((a,b)=>a+b.q,0);const tugs=(Math.ceil(area/5))+(parseInt(document.getElementById('eleTugs').value)||0);const pLuz=(parseInt(document.getElementById('eleQuartos').value)||0)+(parseInt(document.getElementById('eleBanheiros').value)||0)+2;const totalC=Math.ceil(tugs/10)+totalTues+1;const djGeral=(entrada==='monofasica')?'Bipolar':'Tripolar';const djTUE=(entrada==='monofasica')?'Unipolar':'Bipolar';addToList(qL,'Quadro Distribuição',Math.ceil(totalC/4)*4,'polos','Quadro','eletrica');addToList(qL,`Disjuntor Geral ${djGeral} 63A`,1,'unid','Quadro','eletrica');addToList(qL,`Disjuntor DR ${djGeral} 63A/30mA`,1,'unid','Quadro','eletrica');addToList(qL,'Barramento Neutro/Terra',1,'conj.','Quadro','eletrica');addToList(qL,'Disjuntor Unipolar 16A (Luz)',1,'unid','Quadro','eletrica');addToList(qL,'Disjuntor Unipolar 20A (TUG)',Math.ceil(tugs/10),'unid','Quadro','eletrica');Object.entries(tues).forEach(([k,t])=>{if(t.q>0)addToList(qL,`Disjuntor ${djTUE} ${t.dj}A (${k})`,t.q,'unid','Quadro','eletrica');});addToList(iL,'Eletroduto 3/4"',area*2.5,'metros','Infra','eletrica');addToList(iL,'Fio 1.5mm²',area*1.5,'metros','Infra','eletrica');addToList(iL,'Fio 2.5mm²',area*3,'metros','Infra','eletrica');Object.values(tues).forEach(t=>{if(t.q>0)addToList(iL,`Cabo ${t.f}mm²`,t.q*15,'metros','Infra','eletrica');});addToList(dL,'Caixas 4x2"',tugs+pLuz,'unid','Dispositivos','eletrica');addToList(dL,'Interruptores',pLuz,'unid','Dispositivos','eletrica');addToList(dL,'Tomadas 2P+T',tugs,'unid','Dispositivos','eletrica');addToList(dL,'Conectores Wago/Split-bolt',1,'caixa','Dispositivos','eletrica');addToList(tL,'Alicates Isolados',1,'conj.','Ferramentas','eletrica');addToList(tL,'Chaves Isoladas',1,'conj.','Ferramentas','eletrica');addToList(tL,'Passa Fio',1,'unid','Ferramentas','eletrica');addToList(tL,'Multímetro',1,'unid','Ferramentas','eletrica');document.getElementById('eletricaResultsContainer').style.display='block'; document.getElementById('export-eletrica').style.display='block';}
+        function calculateImpermeabilizacao(){hideError('impError');const area=parseFloat(document.getElementById('impArea').value);if(!validate(area))return displayError('impError','Preencha a Área.');allResultsData.impermeabilizacao=[];clearLists('impMaterials','impComplements','impTools');const matList=document.getElementById('impMaterials'),compList=document.getElementById('impComplements'),toolList=document.getElementById('impTools');const[local,ambiente,mov,trafego,prot]=['impLocal','impAmbiente','impMov','impTrafego','impProtecao'].map(id=>document.getElementById(id).value);let sistema=document.getElementById('impSistema').value;const perdas=1+(parseFloat(document.getElementById('impPerdas').value)/100);if(sistema==='auto'){if(local==='laje'||mov==='alta'||trafego==='veiculos')sistema='manta_asfaltica';else if(local==='caixa_dagua'||local==='piscina')sistema='argamassa_polimerica';else if(ambiente==='externo_sol'&&trafego!=='sem')sistema='membrana_poliuretano';else if(ambiente==='externo_sol')sistema='membrana_acrilica';else if(local==='baldrame')sistema='hidrofugante_cristalizante';else sistema='argamassa_polimerica';}const data={manta_asfaltica:{n:'Manta Asfáltica 4mm',c:1.15,u:'m²'},membrana_poliuretano:{n:'Membrana Poliuretano (PU)',c:1.5,u:'kg'},membrana_acrilica:{n:'Membrana Acrílica',c:1.2,u:'kg'},argamassa_polimerica:{n:'Argamassa Polimérica',c:3.5,u:'kg'},hidrofugante_cristalizante:{n:'Argamassa Cristalizante',c:2,u:'kg'}};const mat=data[sistema];addToList(matList,mat.n,area*mat.c*perdas,mat.u,'Sistema','impermeabilizacao');if(sistema==='manta_asfaltica')addToList(compList,'Primer Asfáltico',area*0.4,'litros','Complementares','impermeabilizacao');addToList(compList,'Tela de Poliéster (Reforço)',area*0.2,'m²','Complementares','impermeabilizacao');if(prot==='argamassa')addToList(compList,'Argamassa p/ Proteção',(area*0.02)*1800/40,'sacos','Complementares','impermeabilizacao');else if(prot==='geotextil')addToList(compList,'Manta Geotêxtil',area*1.1,'m²','Complementares','impermeabilizacao');addToList(toolList,'Maçarico e Gás (p/ manta)',1,'conj.','Ferramentas','impermeabilizacao');addToList(toolList,'Rolo, Trincha ou Vassoura',1,'unid','Ferramentas','impermeabilizacao');addToList(toolList,'Misturador mecânico',1,'unid','Ferramentas','impermeabilizacao');document.getElementById('impResultsContainer').style.display='block';document.getElementById('export-impermeabilizacao').style.display='block';}
+        function calculateDrywall(){hideError('drywallError');const[area,perdasVal]=['dryArea','dryPerdas'].map(id=>parseFloat(document.getElementById(id).value));const[aplicacao,placa,estrutura]=['dryAplicacao','dryPlaca','dryEstrutura'].map(id=>document.getElementById(id).value);if(!validate(area,perdasVal))return displayError('drywallError','Preencha a área e as perdas.');allResultsData.drywall=[];clearLists('drywallMaterials','drywallComplements','drywallTools');const matList=document.getElementById('drywallMaterials'),compList=document.getElementById('drywallComplements'),toolList=document.getElementById('drywallTools');const perdas=1+perdasVal/100;addToList(matList,'Chapas '+placa,(area*perdas)/2.88,'unid','Materiais Principais','drywall');if(aplicacao==='parede'){addToList(matList,(estrutura==='metalica'?'Montantes 70mm':'Pontaletes Madeira'),area*2.2,'metros','Materiais Principais','drywall');addToList(matList,(estrutura==='metalica'?'Guias 70mm':'Guias Madeira'),Math.sqrt(area)*2.5,'metros','Materiais Principais','drywall');}else{addToList(matList,'Perfis F530',area*2.5,'metros','Materiais Principais','drywall');addToList(matList,'Tirantes e Reguladores',area,'conj.','Materiais Principais','drywall');}addToList(matList,'Massa para Junta',area*0.8,'kg','Materiais Principais','drywall');addToList(compList,'Fita de Papel p/ Junta',area*1.7,'metros','Complementares','drywall');addToList(compList,'Parafusos Placa-Estrutura',area*30,'unid','Complementares','drywall');if(estrutura==='metalica')addToList(compList,'Parafusos Metal-Metal',area*5,'unid','Complementares','drywall');addToList(toolList,'Parafusadeira',1,'unid','Ferramentas','drywall');addToList(toolList,'Tesoura de Aviação',1,'unid','Ferramentas','drywall');addToList(toolList,'Nível a Laser/Bolha',1,'unid','Ferramentas','drywall');addToList(toolList,'Espátulas e Desempenadeira',1,'conj.','Ferramentas','drywall');document.getElementById('drywallResultsContainer').style.display='block';document.getElementById('export-drywall').style.display='block';}
+        function calculatePintura(){hideError('pinturaError');const area=parseFloat(document.getElementById('pinArea').value);const[superf,amb]=['pinSuperficie','pinAmbiente'].map(id=>document.getElementById(id).value);const perdas=1+(parseFloat(document.getElementById('pinPerdas').value)/100);if(!validate(area))return displayError('pinturaError','Preencha a área.');allResultsData.pintura=[];clearLists('pinturaMaterials','pinturaComplements','pinturaTools');const matList=document.getElementById('pinturaMaterials'),compList=document.getElementById('pinturaComplements'),toolList=document.getElementById('pinturaTools');if(superf==='parede_teto'){addToList(matList,'Selador Acrílico (18L)',(area*perdas)/120,'latas','Principais','pintura');addToList(matList,(amb==='interno'?'Massa Corrida':'Massa Acrílica')+' (25kg)',(area*perdas)/40,'latas','Principais','pintura');addToList(matList,'Tinta Acrílica (18L)',(area*perdas*2)/150,'latas','Principais','pintura');}else if(superf==='portas_janelas'){addToList(matList,'Fundo Nivelador (3.6L)',(area*perdas)/30,'galões','Principais','pintura');addToList(matList,'Tinta Esmalte (3.6L)',(area*perdas*2)/35,'galões','Principais','pintura');addToList(compList,'Aguarrás',1,'litro','Complementares','pintura');}else{addToList(matList,'Tinta Epóxi Piso (3.6L)',(area*perdas*2)/25,'galões','Principais','pintura');addToList(compList,'Diluente Epóxi',1,'litro','Complementares','pintura');}addToList(compList,'Lixa (grão 150/220)',Math.ceil(area/5),'folhas','Complementares','pintura');addToList(compList,'Fita Crepe',Math.ceil(Math.sqrt(area)/5),'rolos','Complementares','pintura');addToList(compList,'Lona Plástica',area/2,'m²','Complementares','pintura');addToList(toolList,'Rolo, Bandeja e Pincel',1,'conj.','Ferramentas','pintura');addToList(toolList,'Desempenadeira de Aço',1,'unid','Ferramentas','pintura');addToList(toolList,'Espátula',1,'unid','Ferramentas','pintura');document.getElementById('pinturaResultsContainer').style.display='block';document.getElementById('export-pintura').style.display='block';}
+        function calculateHidraulica(){hideError('hidraulicaError');const[ban,lav,jar,moradores]=['hidBanheiros','hidLavabos','hidTorneiraJardim','hidMoradores'].map(id=>parseInt(document.getElementById(id).value)||0);const[pia,servico,bacia,matAQ]=['hidPiaCozinha','hidAreaServico','hidBacia','hidMaterial'].map(id=>document.getElementById(id).value);if(!validate(ban,lav,jar,moradores))return displayError('hidraulicaError','Preencha os campos numéricos.');allResultsData.hidraulica=[];clearLists('hidraulicaTubos','hidraulicaConexoes','hidraulicaTools');const tubosList=document.getElementById('hidraulicaTubos'),conexoesList=document.getElementById('hidraulicaConexoes'),toolList=document.getElementById('hidraulicaTools');let pFria=(ban*3)+(lav*2)+jar+(pia==='dupla'?2:1)+(servico==='simples'?2:3);let pQuente=(matAQ==='cobre')?(ban*2)+(pia==='dupla'?1:1)+(servico==='aquecimento'?1:0):0;let pEsgoto=ban*3+lav*2+(pia==='dupla'?2:1)+(servico==='simples'?1:2);addToList(tubosList,'Tubo PVC Soldável 25mm (fria)',pFria*4,'metros','Tubulações','hidraulica');if(pQuente>0)addToList(tubosList,'Tubo CPVC/Cobre 22mm (quente)',pQuente*4,'metros','Tubulações','hidraulica');addToList(tubosList,'Tubo Esgoto '+(bacia==='valvula'?'50mm':'40mm'),(pEsgoto-ban)*3,'metros','Tubulações','hidraulica');addToList(tubosList,'Tubo Esgoto 100mm (vasos)',ban*4,'metros','Tubulações','hidraulica');addToList(conexoesList,'Joelho, Luvas, Tês (água)',(pFria+pQuente)*3,'unid','Conexões','hidraulica');addToList(conexoesList,'Curvas, Joelhos, Tês (esgoto)',pEsgoto*3,'unid','Conexões','hidraulica');addToList(conexoesList,'Caixa Sifonada 150mm',ban+(servico!=='nenhum'?1:0),'unid','Conexões','hidraulica');addToList(conexoesList,'Registros de Gaveta 3/4"',ban+1,'unid','Conexões','hidraulica');addToList(conexoesList,'Adesivo PVC e Veda Rosca',1,'kit','Conexões','hidraulica');addToList(toolList,'Arco de Serra',1,'unid','Ferramentas','hidraulica');addToList(toolList,'Lixa p/ cano',1,'unid','Ferramentas','hidraulica');addToList(toolList,'Chave de Grifo',1,'unid','Ferramentas','hidraulica');document.getElementById('hidraulicaResultsContainer').style.display='block';document.getElementById('export-hidraulica').style.display='block';}
+        function calculateCobertura(){hideError('coberturaError');const[comp,larg,incDeg,beiralLarg]=['cobComprimento','cobLargura','cobInclinacao','cobBeiralLargura'].map(id=>parseFloat(document.getElementById(id).value));const beiral=document.getElementById('cobBeiral').value;const forroArea=parseFloat(document.getElementById('cobAreaForro').value);if(!validate(comp,larg,incDeg))return displayError('coberturaError','Preencha as dimensões.');allResultsData.cobertura=[];clearLists('coberturaMaterials','coberturaEstrutura','coberturaAcabamentos','coberturaTools');const matList=document.getElementById('coberturaMaterials'),estList=document.getElementById('coberturaEstrutura'),acabList=document.getElementById('coberturaAcabamentos'),toolList=document.getElementById('coberturaTools');const beiralDim=beiral==='sim'?beiralLarg:0;const areaBase=(comp+beiralDim*2)*(larg+beiralDim*2);const fatorInc=1/Math.cos(incDeg*Math.PI/180);const areaReal=areaBase*fatorInc;const tipoTelha=document.getElementById('cobTipoCobertura').value;const data={ceramica:{c:16,u:'unid'},fibro5:{c:1.15,u:'m²'},fibro6:{c:1.15,u:'m²'},transparente:{c:1.15,u:'m²'},metalica:{c:1.1,u:'m²'},sanduiche:{c:1.1,u:'m²'}};addToList(matList,'Telhas ('+tipoTelha+')',areaReal*data[tipoTelha].c,data[tipoTelha].u,'Cobertura','cobertura');addToList(estList,'Caibros (5x7cm)',areaBase*1.8,'metros','Estrutura','cobertura');addToList(estList,'Ripas (5x1.5cm)',areaReal*2.5,'metros','Estrutura','cobertura');addToList(estList,'Vigas e Terças',areaBase*0.8,'metros','Estrutura','cobertura');addToList(estList,'Parafusos/Pregos Fixação',areaReal*8,'unid','Estrutura','cobertura');addToList(acabList,'Manta Térmica',areaReal,'m²','Acabamentos','cobertura');if(document.getElementById('cobPluvial').value==='sim')addToList(acabList,'Calhas e Rufos',(comp+larg)*2,'metros','Acabamentos','cobertura');if(forroArea>0)addToList(acabList,'Forro ('+document.getElementById('cobForro').value+')',forroArea,'m²','Acabamentos','cobertura');addToList(toolList,'Serra Circular/Serrote',1,'unid','Ferramentas','cobertura');addToList(toolList,'Martelo e Trena',1,'conj.','Ferramentas','cobertura');addToList(toolList,'Linha e Nível',1,'unid','Ferramentas','cobertura');addToList(toolList,'Andaimes ou Escada',1,'conj.','Ferramentas','cobertura');document.getElementById('coberturaResultsContainer').style.display='block';document.getElementById('export-cobertura').style.display='block';}
+        
+        document.addEventListener('DOMContentLoaded', () => { showTab('alvenaria'); });
+    </script>
+</body>
+</html>
